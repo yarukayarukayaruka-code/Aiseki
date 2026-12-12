@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { ChangeSheet } from '../components/ChangeSheet'
 import { useData } from '../data'
 import { Avatar } from '../components/Avatar'
 import { ICheers, IChevron, IPlus } from '../components/Icons'
@@ -6,6 +8,7 @@ import { summarize, yen } from '../stats'
 
 export function Home() {
   const d = useData()
+  const [sheet, setSheet] = useState(false)
   const all = summarize(d.visits, d.members, d.contacts, 'squad', '')
   const lastVisit = (uid: string) => {
     const mine = new Set(d.members.filter((m) => m.user_id === uid).map((m) => m.visit_id))
@@ -46,7 +49,7 @@ export function Home() {
               <Avatar id={p.id} name={p.display_name} />
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
                 <div className="name">{p.display_name}</div>
-                <div className="sub">{v ? `直近の来店：${postDate(v.entered_at)}` : 'まだ記録なし'}</div>
+                <div className="sub" style={{ lineHeight: 1.4 }}>{v ? <>直近の来店<br /><b style={{ color: 'var(--soft)', whiteSpace: 'nowrap' }}>{postDate(v.entered_at)}</b></> : 'まだ記録なし'}</div>
               </div>
               <div className="badge-lime" aria-label={`出撃${n}回`}><b>{n}</b><small>出撃</small></div>
               <span className="chev"><IChevron /></span>
@@ -54,6 +57,10 @@ export function Home() {
           )
         })}
       </main>
+      <button className="change-fab" onClick={() => setSheet(true)} aria-label="チェンジの合図を送る">
+        <ICheers size={30} /><span>チェンジ</span>
+      </button>
+      {sheet && <ChangeSheet onClose={() => setSheet(false)} />}
     </div>
   )
 }

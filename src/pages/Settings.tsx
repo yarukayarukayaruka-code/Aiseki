@@ -6,6 +6,7 @@ import { Header } from '../components/Header'
 import { supabase } from '../supabase'
 import { GENDERS } from './NewMember'
 import type { Gender } from '../types'
+import { setMe } from '../me'
 import { currentSubscription, disablePush, enablePush, isStandalone, pushConfigured, pushSupported } from '../push'
 
 export function Settings() {
@@ -36,7 +37,7 @@ export function Settings() {
   async function togglePush() {
     setBusy(true); setMsg('')
     try {
-      if (pushOn) { await disablePush(); setPushOn(false); setMsg('通知をオフにしました') } else { await enablePush(userId); setPushOn(true); setMsg('このスマホで通知を受け取ります') }
+      if (pushOn) { await disablePush(); setPushOn(false); setMsg('通知をオフにしました') } else { await enablePush(userId); setMe(userId); setPushOn(true); setMsg('このスマホで通知を受け取ります') }
     } catch (e) { setMsg((e as Error).message) }
     setBusy(false)
   }

@@ -37,4 +37,4 @@ export type Contact = {
   topics: string | null
   followup: string | null
 }
-export type Signal = { id: string; visit_id: string; sender_id: string; created_at: string }
+export type Signal = { id: string; visit_id: string | null; sender_id: string; recipients: string[] | null; created_at: string }

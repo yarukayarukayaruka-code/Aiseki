@@ -6,6 +6,7 @@ import { Header } from '../components/Header'
 import { Avatar } from '../components/Avatar'
 import { ICheers } from '../components/Icons'
 import { supabase } from '../supabase'
+import { setMe } from '../me'
 
 export function Live() {
   const d = useData()
@@ -36,6 +37,7 @@ export function Live() {
 
   async function send() {
     setErr('')
+    setMe(userId)
     const { error } = await supabase.from('signals').insert({ visit_id: active!.id, sender_id: userId })
     if (error) return setErr(error.message)
     if ('vibrate' in navigator) navigator.vibrate(80)

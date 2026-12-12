@@ -18,6 +18,7 @@ import { Live } from './pages/Live'
 import { Settings } from './pages/Settings'
 import { SignalOverlay } from './components/SignalOverlay'
 import { Nav } from './components/Nav'
+import { getMe } from './me'
 
 const SignalCtx = createContext<{ signal: Signal | null; clear: () => void }>({ signal: null, clear: () => {} })
 
@@ -44,6 +45,7 @@ export function App() {
             <Route path="/s/:sid/*" element={<Space />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          <GlobalSignal />
         </HashRouter>
       </SignalCtx.Provider>
     </DataProvider>
@@ -53,12 +55,10 @@ export function App() {
 function Space() {
   const { sid = 'all' } = useParams()
   const d = useData()
-  const { signal, clear } = useContext(SignalCtx)
   const all = sid === 'all'
   const prof = d.profiles.find((p) => p.id === sid)
   if (!all && !prof) return d.loading ? <div className="app" /> : <Navigate to="/" replace />
   const info = { sid, base: `/s/${sid}`, readOnly: all, scope: all ? ('squad' as const) : ('self' as const), userId: all ? '' : sid, name: all ? 'Assemble' : prof!.display_name }
-  const showSignal = !!signal && !all && signal.sender_id !== sid && d.members.some((m) => m.visit_id === signal.visit_id && m.user_id === sid)
 
   return (
     <SpaceCtx.Provider value={info}>
@@ -79,8 +79,20 @@ function Space() {
           <Route path="*" element={<Navigate to={info.base} replace />} />
         </Routes>
         <Nav base={info.base} readOnly={all} />
-        {showSignal && <SignalOverlay signal={signal!} onClose={clear} />}
       </div>
     </SpaceCtx.Provider>
   )
+}
+
+// この端末の持ち主あての合図なら、どの画面にいても大きく表示する
+function GlobalSignal() {
+  const d = useData()
+  const { signal, clear } = useContext(SignalCtx)
+  if (!signal) return null
+  const me = getMe()
+  if (!me || signal.sender_id === me) return null
+  const forMe = signal.recipients
+    ? signal.recipients.includes(me)
+    : d.members.some((m) => m.visit_id === signal.visit_id && m.user_id === me)
+  return forMe ? <SignalOverlay signal={signal} onClose={clear} /> : null
 }
