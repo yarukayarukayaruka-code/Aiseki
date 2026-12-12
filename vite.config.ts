@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
-  base: '/aiseki/',
+  base: '/Aiseki/',
   plugins: [
     react(),
     VitePWA({
@@ -17,8 +17,8 @@ export default defineConfig({
         short_name: '僕たちの相席',
         description: '相席屋の記録と仲間との共有',
         lang: 'ja',
-        start_url: '/aiseki/',
-        scope: '/aiseki/',
+        start_url: '/Aiseki/',
+        scope: '/Aiseki/',
         display: 'standalone',
         background_color: '#070B12',
         theme_color: '#070B12',
