@@ -1,12 +1,15 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useData } from '../data'
+import { useSpace } from '../space'
 import { Header } from '../components/Header'
-import { ILemon } from '../components/Icons'
+import { Avatar } from '../components/Avatar'
+import { ICheers } from '../components/Icons'
 import { supabase } from '../supabase'
 
-export function Live({ userId }: { userId: string }) {
+export function Live() {
   const d = useData()
+  const { userId, base, name } = useSpace()
   const [sent, setSent] = useState<string | null>(null)
   const [err, setErr] = useState('')
   const mine = new Set(d.members.filter((m) => m.user_id === userId).map((m) => m.visit_id))
@@ -16,11 +19,12 @@ export function Live({ userId }: { userId: string }) {
   if (!active) {
     return (
       <>
-        <Header title="LIVE OPERATION" sub="STANDBY" />
-        <main className="main" style={{ alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
-          <div className="sub">進行中のミッションはありません</div>
-          <div style={{ fontSize: 13, color: 'var(--soft)' }}>入店したら「チェックイン」で来店記録を作成すると、<br />同行メンバーに「レモンサワーで」を送れるようになります。</div>
-          <Link to="/visit/new" className="btn primary">チェックイン（入店）</Link>
+        <Header back={base} title="相席中" sub={name} />
+        <main className="main" style={{ alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: 20 }}>
+          <div style={{ color: 'var(--muted)' }}><ICheers size={64} /></div>
+          <div style={{ fontWeight: 800, fontSize: 18 }}>今は相席中ではありません</div>
+          <div className="sub" style={{ lineHeight: 1.7 }}>お店に入ったら「入店する」で記録を作ると、<br />一緒に来た人に「レモンサワーで」を送れます。</div>
+          <Link to={`${base}/visit/new`} className="btn lime">入店する</Link>
         </main>
       </>
     )
@@ -35,33 +39,34 @@ export function Live({ userId }: { userId: string }) {
     const { error } = await supabase.from('signals').insert({ visit_id: active!.id, sender_id: userId })
     if (error) return setErr(error.message)
     if ('vibrate' in navigator) navigator.vibrate(80)
-    setSent(new Date().toLocaleTimeString('ja-JP'))
+    setSent(new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }))
   }
   async function checkout() {
-    if (!confirm('退店時刻を今にして、ミッションを終了しますか？')) return
+    if (!confirm('退店時刻を今にして、相席を終了しますか？')) return
     await supabase.from('visits').update({ left_at: new Date().toISOString() }).eq('id', active!.id)
     await d.reload()
   }
 
   return (
     <>
-      <Header title="LIVE OPERATION" sub={`${store?.name ?? '?'} · 経過 ${Math.floor(mins / 60)}h${String(mins % 60).padStart(2, '0')}m`} />
+      <Header back={base} title="相席中" sub={`${store?.name ?? '?'} · ${Math.floor(mins / 60)}時間${mins % 60}分経過`} />
       <main className="main">
-        <div className="sec-label">SQUAD LINK</div>
         <div className="chips">
-          {squad.length === 0 && <div className="sub">同行メンバーが登録されていません（来店記録の編集で追加）</div>}
-          {squad.map((m) => <div key={m.user_id} className="panel row" style={{ padding: 10, gap: 8, flex: 1 }}><span className="live-dot" />{d.profiles.find((p) => p.id === m.user_id)?.display_name}</div>)}
+          {squad.length === 0 && <div className="sub">一緒に来た人が登録されていません（記録の編集から追加できます）</div>}
+          {squad.map((m) => {
+            const p = d.profiles.find((x) => x.id === m.user_id)
+            return <div key={m.user_id} className="row card" style={{ padding: 10, gap: 10, borderRadius: 20 }}><Avatar id={m.user_id} name={p?.display_name ?? '?'} size={36} /><b>{p?.display_name}</b></div>
+          })}
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18, padding: '20px 0' }}>
-          <div className="sub" style={{ letterSpacing: 2 }}>TAP TO TRANSMIT</div>
-          <button className="lemon-btn" onClick={send} disabled={squad.length === 0}><ILemon /><span>レモンサワーで</span></button>
-          {sent ? <div className="mono" style={{ fontSize: 12, color: 'var(--green)' }}>{sent} 送信完了 → {squad.length}名に通知</div>
-            : <div style={{ fontSize: 12, color: 'var(--muted)', textAlign: 'center' }}>同行メンバーに「レモンサワーで」と通知します<br />（＝チェンジ希望の合図）</div>}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 22, padding: '24px 0' }}>
+          <button className="lemon-btn" onClick={send} disabled={squad.length === 0}><ICheers size={48} /><span>レモンサワーで</span></button>
+          {sent ? <div style={{ fontWeight: 800, color: 'var(--ink)' }}>{sent} 送信しました（{squad.length}人）</div>
+            : <div className="sub" style={{ textAlign: 'center', lineHeight: 1.7 }}>押すと、一緒に来た人に「レモンサワーで」と通知します<br />（チェンジ希望の合図）</div>}
           {err && <div className="err">{err}</div>}
         </div>
         <div className="grid2">
-          <Link to={`/visit/${active.id}`} className="btn">記録を見る</Link>
-          <button className="btn amber" onClick={checkout}>退店する</button>
+          <Link to={`${base}/visit/${active.id}`} className="btn">記録を見る</Link>
+          <button className="btn primary" onClick={checkout}>退店する</button>
         </div>
       </main>
     </>

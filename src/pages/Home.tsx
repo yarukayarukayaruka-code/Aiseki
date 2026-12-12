@@ -1,0 +1,56 @@
+import { Link } from 'react-router-dom'
+import { useData } from '../data'
+import { Avatar } from '../components/Avatar'
+import { ICheers, IChevron, IPlus } from '../components/Icons'
+import { ago, summarize, yen } from '../stats'
+
+export function Home() {
+  const d = useData()
+  const all = summarize(d.visits, d.members, d.contacts, 'squad', '')
+  const lastVisit = (uid: string) => {
+    const mine = new Set(d.members.filter((m) => m.user_id === uid).map((m) => m.visit_id))
+    return d.visits.find((v) => mine.has(v.id))
+  }
+
+  return (
+    <div className="app">
+      <header className="hdr" style={{ paddingTop: 24 }}>
+        <div className="grow"><div className="logo">aiseki<span>.</span></div></div>
+        <Link to="/new-member" className="icon-btn" aria-label="メンバーを追加"><IPlus /></Link>
+      </header>
+      <main className="main">
+        <Link to="/s/all" className="card flat" style={{ textDecoration: 'none', color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 14 }}>
+          <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div style={{ fontWeight: 800, fontSize: 24 }}>全体</div>
+            <div style={{ fontSize: 14, color: 'var(--soft)', lineHeight: 1.6 }}>
+              みんなの記録の合計です。<br />
+              出撃 <b className="num">{all.missions}</b>回 · 接触 <b className="num">{all.contacts}</b>人 · 連れ出し <b className="num">{all.extracted}</b>人<br />
+              累計 <b className="num">{yen(all.spent)}</b>
+            </div>
+          </div>
+          <div style={{ color: 'var(--ink)', background: 'var(--lime)', width: 64, height: 64, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 0 6px rgba(180,240,124,.35)' }}><ICheers size={34} /></div>
+        </Link>
+
+        <div className="h2">メンバー</div>
+        {d.profiles.length === 0 && !d.loading && (
+          <Link to="/new-member" className="btn lime">＋ 最初のメンバーを追加</Link>
+        )}
+        {d.profiles.map((p) => {
+          const v = lastVisit(p.id)
+          const n = d.members.filter((m) => m.user_id === p.id).length
+          return (
+            <Link key={p.id} to={`/s/${p.id}`} className="member">
+              <Avatar id={p.id} name={p.display_name} />
+              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <div className="name">{p.display_name}</div>
+                <div className="sub">{v ? <>来店を記録　{ago(v.created_at ?? v.entered_at)}</> : 'まだ記録なし'}</div>
+              </div>
+              <div className="badge-lime" aria-label={`出撃${n}回`}><b>{n}</b><small>出撃</small></div>
+              <span className="chev"><IChevron /></span>
+            </Link>
+          )
+        })}
+      </main>
+    </div>
+  )
+}

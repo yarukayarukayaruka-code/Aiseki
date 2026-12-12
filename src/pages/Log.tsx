@@ -1,40 +1,40 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useData } from '../data'
+import { useSpace } from '../space'
 import { Header } from '../components/Header'
-import { fmtDate, fmtTime, missionNo, scopedVisits, yen, type Scope } from '../stats'
+import { fmtDate, fmtTime, scopedVisits, yen } from '../stats'
+import type { Visit } from '../types'
 
-export function LogPage({ userId }: { userId: string }) {
+export function VisitCard({ v }: { v: Visit }) {
   const d = useData()
-  const [scope, setScope] = useState<Scope>('squad')
-  const vs = scopedVisits(d.visits, d.members, scope, userId)
+  const sp = useSpace()
+  const cs = d.contacts.filter((c) => c.visit_id === v.id)
+  const ex = cs.filter((c) => c.extraction === 'success').length
+  const ms = d.members.filter((m) => m.visit_id === v.id)
+  const spent = ms.filter((m) => sp.scope === 'squad' || m.user_id === sp.userId).reduce((a, m) => a + m.spent, 0)
+  const status = !v.left_at ? { t: '相席中', bg: '#FFE1CF', fg: '#B5400D' } : ex ? { t: `連れ出し ${ex}`, bg: 'var(--lime)', fg: 'var(--ink)' } : { t: '連れ出しなし', bg: 'var(--card2)', fg: 'var(--muted)' }
+  return (
+    <Link to={`${sp.base}/visit/${v.id}`} className="card-link">
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <span className="sub" style={{ fontWeight: 700 }}>{fmtDate(v.entered_at)}　{fmtTime(v.entered_at)} → {fmtTime(v.left_at)}</span>
+        <span className="tag" style={{ background: status.bg, color: status.fg }}>{status.t}</span>
+      </div>
+      <div style={{ fontWeight: 800, fontSize: 17 }}>{d.stores.find((s) => s.id === v.store_id)?.name ?? '?'}</div>
+      <div className="sub">{ms.map((m) => d.profiles.find((p) => p.id === m.user_id)?.display_name ?? '?').join('、')}　·　接触 {cs.length}人　·　{yen(spent)}</div>
+    </Link>
+  )
+}
+
+export function LogPage() {
+  const d = useData()
+  const sp = useSpace()
+  const vs = scopedVisits(d.visits, d.members, sp.scope, sp.userId)
   return (
     <>
-      <Header title="MISSION LOG" sub={`${vs.length} MISSIONS`} />
+      <Header back={sp.base} title="ログ" sub={`${sp.name}　·　${vs.length}件`} />
       <main className="main">
-        <div className="seg">
-          <button className={scope === 'self' ? 'on' : ''} onClick={() => setScope('self')}>自分 / SELF</button>
-          <button className={scope === 'squad' ? 'on' : ''} onClick={() => setScope('squad')}>全員 / SQUAD</button>
-        </div>
-        {vs.length === 0 && <div className="sub">記録はまだありません。</div>}
-        {vs.map((v) => {
-          const cs = d.contacts.filter((c) => c.visit_id === v.id)
-          const ex = cs.filter((c) => c.extraction === 'success').length
-          const ms = d.members.filter((m) => m.visit_id === v.id)
-          const spent = ms.filter((m) => scope === 'squad' || m.user_id === userId).reduce((a, m) => a + m.spent, 0)
-          return (
-            <Link key={v.id} to={`/visit/${v.id}`} className="card-link">
-              <div className="row mono" style={{ justifyContent: 'space-between', fontSize: 11, color: 'var(--cyan)' }}>
-                <span>{missionNo(d.visits, v)} · {fmtDate(v.entered_at)}</span>
-                <span style={{ color: !v.left_at ? 'var(--amber)' : ex ? 'var(--green)' : 'var(--muted)' }}>{!v.left_at ? 'ACTIVE' : ex ? `EXTRACTED ×${ex}` : 'NO EXTRACT'}</span>
-              </div>
-              <div style={{ fontWeight: 700, fontSize: 14 }}>{d.stores.find((s) => s.id === v.store_id)?.name ?? '?'} · {fmtTime(v.entered_at)} → {fmtTime(v.left_at)}</div>
-              <div style={{ fontSize: 12, color: 'var(--muted)' }}>
-                {ms.map((m) => d.profiles.find((p) => p.id === m.user_id)?.display_name ?? '?').join('、')} ／ 接触 {cs.length}人 ／ {yen(spent)}
-              </div>
-            </Link>
-          )
-        })}
+        {vs.length === 0 && <div className="sub">記録はまだありません</div>}
+        {vs.map((v) => <VisitCard key={v.id} v={v} />)}
       </main>
     </>
   )

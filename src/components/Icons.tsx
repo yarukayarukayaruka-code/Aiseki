@@ -12,3 +12,11 @@ export const ITarget = () => <svg {...P}><circle cx="12" cy="12" r="4" /><path d
 export const ILemon = ({ size = 44 }: { size?: number }) => (
   <svg {...P} width={size} height={size} strokeWidth={1.6}><path d="M6 3h12l-1.5 18h-9z" /><path d="M6.5 9h11" /><circle cx="15" cy="6" r="2.2" /></svg>
 )
+export const IChevron = () => <svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} aria-hidden><path d="M9 5l7 7-7 7" /></svg>
+export const IGear = () => <svg {...P}><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
+export const ICheers = ({ size = 28 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} aria-hidden>
+    <path d="M4 6l4.5-1.2 1 5.2a2.6 2.6 0 0 1-5 1.3z" /><path d="M6.8 12.3L8 17m-2 .6l4-1.1" />
+    <path d="M20 6l-4.5-1.2-1 5.2a2.6 2.6 0 0 0 5 1.3z" /><path d="M17.2 12.3L16 17m2 .6l-4-1.1" /><path d="M12 2v2M9.5 2.6l.7 1.4M14.5 2.6l-.7 1.4" />
+  </svg>
+)

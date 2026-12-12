@@ -8,8 +8,8 @@ export const DEFAULT_CENTER: [number, number] = [35.6467, 139.7101] // 恵比寿
 
 export const pickIcon = L.divIcon({
   className: '',
-  html: '<div class="pin" style="width:28px;height:28px;border-color:#FFB547;color:#FFB547;box-shadow:0 0 14px #FFB547;font-size:12px">◆</div>',
-  iconSize: [28, 28], iconAnchor: [14, 14]
+  html: '<div class="pin" style="width:30px;height:30px;border-radius:50%;background:#B4F07C;border:3px solid #fff;color:#2F6B12;font-size:12px">●</div>',
+  iconSize: [30, 30], iconAnchor: [15, 15]
 })
 
 function Clicker({ onPick }: { onPick: (lat: number, lng: number) => void }) {
@@ -24,7 +24,7 @@ function Recenter({ pos }: { pos: [number, number] | null }) {
 
 export function MapPicker({ pos, onPick }: { pos: [number, number] | null; onPick: (lat: number, lng: number) => void }) {
   return (
-    <div style={{ height: 240, border: '1px solid var(--line)' }}>
+    <div style={{ height: 240, borderRadius: 20, overflow: 'hidden' }}>
       <MapContainer center={pos ?? DEFAULT_CENTER} zoom={pos ? 16 : 13} style={{ height: '100%' }}>
         <TileLayer url={TILE_URL} attribution={TILE_ATTR} />
         <Clicker onPick={onPick} />

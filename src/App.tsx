@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useState } from 'react'
-import { HashRouter, Route, Routes } from 'react-router-dom'
+import { createContext, useContext, useEffect, useState } from 'react'
+import { HashRouter, Navigate, Route, Routes, useParams } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
-import { DataProvider } from './data'
+import { DataProvider, useData } from './data'
 import type { Signal } from './types'
+import { SpaceCtx } from './space'
 import { Login } from './pages/Login'
-import { WhoAmI } from './pages/WhoAmI'
+import { Home } from './pages/Home'
+import { NewMember } from './pages/NewMember'
 import { Dashboard } from './pages/Dashboard'
 import { LogPage } from './pages/Log'
 import { VisitDetail } from './pages/VisitDetail'
@@ -13,15 +15,14 @@ import { VisitForm } from './pages/VisitForm'
 import { ContactForm } from './pages/ContactForm'
 import { MapPage } from './pages/MapPage'
 import { Live } from './pages/Live'
-import { Me } from './pages/Me'
+import { Settings } from './pages/Settings'
 import { SignalOverlay } from './components/SignalOverlay'
 import { Nav } from './components/Nav'
 
-const ME_KEY = 'aiseki.me'
+const SignalCtx = createContext<{ signal: Signal | null; clear: () => void }>({ signal: null, clear: () => {} })
 
 export function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
-  const [me, setMe] = useState<string | null | undefined>(undefined)
   const [signal, setSignal] = useState<Signal | null>(null)
 
   useEffect(() => {
@@ -30,57 +31,56 @@ export function App() {
     return () => data.subscription.unsubscribe()
   }, [])
 
-  // この端末で「誰か」を覚えておく（プロフィールが消えていたら選び直し）
-  useEffect(() => {
-    if (!session) return
-    const saved = localStorage.getItem(ME_KEY)
-    if (!saved) { setMe(null); return }
-    supabase.from('profiles').select('id').eq('id', saved).maybeSingle().then(({ data }) => setMe(data ? saved : null))
-  }, [session])
-
-  const pick = useCallback((id: string | null) => {
-    if (id) localStorage.setItem(ME_KEY, id); else localStorage.removeItem(ME_KEY)
-    setMe(id)
-  }, [])
-
-  const userId = me ?? ''
-  const onSignal = useCallback(async (s: Signal) => {
-    if (s.sender_id === userId) return
-    const { data } = await supabase.from('visit_members').select('user_id').eq('visit_id', s.visit_id).eq('user_id', userId).maybeSingle()
-    if (!data) return
-    setSignal(s)
-    if ('vibrate' in navigator) navigator.vibrate([300, 150, 300, 150, 600])
-  }, [userId])
-
-  if (session === undefined) return <Boot />
+  if (session === undefined) return <div className="app" />
   if (!session) return <Login />
-  if (me === undefined) return <Boot />
-  if (!me) return <WhoAmI onPick={pick} />
 
   return (
-    <DataProvider userId={userId} onSignal={onSignal}>
-      <HashRouter>
-        <div className="app">
+    <DataProvider userId="squad" onSignal={setSignal}>
+      <SignalCtx.Provider value={{ signal, clear: () => setSignal(null) }}>
+        <HashRouter>
           <Routes>
-            <Route path="/" element={<Dashboard userId={userId} />} />
-            <Route path="/log" element={<LogPage userId={userId} />} />
-            <Route path="/visit/new" element={<VisitForm userId={userId} />} />
-            <Route path="/visit/:id" element={<VisitDetail userId={userId} />} />
-            <Route path="/visit/:id/edit" element={<VisitForm userId={userId} />} />
-            <Route path="/visit/:id/contact/new" element={<ContactForm userId={userId} />} />
-            <Route path="/visit/:id/contact/:cid" element={<ContactForm userId={userId} />} />
-            <Route path="/map" element={<MapPage userId={userId} />} />
-            <Route path="/live" element={<Live userId={userId} />} />
-            <Route path="/me" element={<Me userId={userId} onSwitch={() => pick(null)} />} />
+            <Route path="/" element={<Home />} />
+            <Route path="/new-member" element={<NewMember />} />
+            <Route path="/s/:sid/*" element={<Space />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
-          <Nav />
-          {signal && <SignalOverlay signal={signal} onClose={() => setSignal(null)} />}
-        </div>
-      </HashRouter>
+        </HashRouter>
+      </SignalCtx.Provider>
     </DataProvider>
   )
 }
 
-function Boot() {
-  return <div className="app" style={{ alignItems: 'center', justifyContent: 'center' }}><div className="sub">BOOTING…</div></div>
+function Space() {
+  const { sid = 'all' } = useParams()
+  const d = useData()
+  const { signal, clear } = useContext(SignalCtx)
+  const all = sid === 'all'
+  const prof = d.profiles.find((p) => p.id === sid)
+  if (!all && !prof) return d.loading ? <div className="app" /> : <Navigate to="/" replace />
+  const info = { sid, base: `/s/${sid}`, readOnly: all, scope: all ? ('squad' as const) : ('self' as const), userId: all ? '' : sid, name: all ? '全体' : prof!.display_name }
+  const showSignal = !!signal && !all && signal.sender_id !== sid && d.members.some((m) => m.visit_id === signal.visit_id && m.user_id === sid)
+
+  return (
+    <SpaceCtx.Provider value={info}>
+      <div className="app">
+        <Routes>
+          <Route index element={<Dashboard />} />
+          <Route path="log" element={<LogPage />} />
+          <Route path="map" element={<MapPage />} />
+          <Route path="visit/:id" element={<VisitDetail />} />
+          {!all && <>
+            <Route path="live" element={<Live />} />
+            <Route path="settings" element={<Settings />} />
+            <Route path="visit/new" element={<VisitForm />} />
+            <Route path="visit/:id/edit" element={<VisitForm />} />
+            <Route path="visit/:id/contact/new" element={<ContactForm />} />
+            <Route path="visit/:id/contact/:cid" element={<ContactForm />} />
+          </>}
+          <Route path="*" element={<Navigate to={info.base} replace />} />
+        </Routes>
+        <Nav base={info.base} readOnly={all} />
+        {showSignal && <SignalOverlay signal={signal!} onClose={clear} />}
+      </div>
+    </SpaceCtx.Provider>
+  )
 }

@@ -5,12 +5,14 @@ import { Header } from '../components/Header'
 import { Stars } from '../components/Stars'
 import { MapPicker, getCurrentPosition } from '../components/MapPicker'
 import { supabase } from '../supabase'
+import { useSpace } from '../space'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const toDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 const toTime = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`
 
-export function VisitForm({ userId }: { userId: string }) {
+export function VisitForm() {
+  const { userId, base } = useSpace()
   const { id } = useParams()
   const [qs] = useSearchParams()
   const d = useData()
@@ -91,7 +93,7 @@ export function VisitForm({ userId }: { userId: string }) {
       const { error: me } = await supabase.from('visit_members').insert(Object.entries(members).map(([uid, sp]) => ({ visit_id: vid, user_id: uid, spent: Number(sp) || 0 })))
       if (me) throw me
       await d.reload()
-      nav(`/visit/${vid}`, { replace: true })
+      nav(`${base}/visit/${vid}`, { replace: true })
     } catch (e) {
       setErr((e as Error).message)
     } finally {
@@ -104,27 +106,27 @@ export function VisitForm({ userId }: { userId: string }) {
 
   return (
     <>
-      <Header title={id ? 'EDIT MISSION' : 'NEW MISSION'} sub="来店記録" back />
+      <Header title={id ? '記録を編集' : '来店を記録'} back />
       <form className="main" onSubmit={save}>
-        <div className="sec-label">NODE / 店舗</div>
+        <div className="h2">お店</div>
         {!newStore ? (
           <div style={{ display: 'flex', gap: 8 }}>
             <select className="input" value={storeId} onChange={(e) => setStoreId(e.target.value)} style={{ flex: 1 }}>
               <option value="">店を選ぶ…</option>
               {d.stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
-            <button type="button" className="btn amber" onClick={() => setNewStore(true)}>＋ 新しい店</button>
+            <button type="button" className="btn lime small" onClick={() => setNewStore(true)}>＋ 新しい店</button>
           </div>
         ) : null}
         {!newStore && selStore && selStore.lat === null && (
-          <div className="panel field">
+          <div className="card field">
             <span>この店はまだ地図の位置がありません。地図をタップすると、保存時に位置を登録します。</span>
             <MapPicker pos={pos} onPick={(a, b) => setPos([a, b])} />
             <button type="button" className="btn" onClick={locate}>現在地を使う</button>
           </div>
         )}
         {newStore && (
-          <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <label className="field"><span>店名</span><input className="input" value={sName} onChange={(e) => setSName(e.target.value)} placeholder="例：〇〇 恵比寿店" /></label>
             <label className="field"><span>エリア</span><input className="input" value={sArea} onChange={(e) => setSArea(e.target.value)} placeholder="例：恵比寿" /></label>
             <div className="field"><span>地図の位置（地図をタップ、または現在地）</span>
@@ -135,31 +137,31 @@ export function VisitForm({ userId }: { userId: string }) {
           </div>
         )}
 
-        <div className="sec-label">TIME / 日時</div>
+        <div className="h2">日時</div>
         <label className="field"><span>日付</span><input className="input" type="date" required value={date} onChange={(e) => setDate(e.target.value)} /></label>
         <div className="grid2">
           <label className="field"><span>入店</span><input className="input" type="time" required value={tIn} onChange={(e) => setTIn(e.target.value)} /></label>
           <label className="field"><span>退店</span><input className="input" type="time" value={tOut} onChange={(e) => setTOut(e.target.value)} /></label>
         </div>
 
-        <div className="sec-label">SQUAD / 同行メンバーと支出</div>
+        <div className="h2">一緒に行った人と使った金額</div>
         <div className="chips">
           {d.profiles.map((p) => <button type="button" key={p.id} className={'chip' + (p.id in members ? ' on' : '')} onClick={() => toggle(p.id)}>{p.display_name}</button>)}
         </div>
         {Object.keys(members).map((uid) => (
           <label key={uid} className="row" style={{ gap: 10 }}>
-            <span style={{ width: 96, fontSize: 14 }}>{d.profiles.find((p) => p.id === uid)?.display_name}</span>
-            <input className="input mono" inputMode="numeric" placeholder="使った金額（円）" value={members[uid]} onChange={(e) => setMembers((m) => ({ ...m, [uid]: e.target.value.replace(/[^0-9]/g, '') }))} />
+            <span style={{ width: 96, fontSize: 15, fontWeight: 700 }}>{d.profiles.find((p) => p.id === uid)?.display_name}</span>
+            <input className="input num" inputMode="numeric" placeholder="使った金額（円）" value={members[uid]} onChange={(e) => setMembers((m) => ({ ...m, [uid]: e.target.value.replace(/[^0-9]/g, '') }))} />
           </label>
         ))}
 
-        <div className="sec-label">CONDITION</div>
+        <div className="h2">お店の様子</div>
         <div className="field"><span>混み具合</span>
           <div className="chips">{['空いていた', '普通', '待ちがあった'].map((c) => <button type="button" key={c} className={'chip' + (crowd === c ? ' on' : '')} onClick={() => setCrowd(crowd === c ? null : c)}>{c}</button>)}</div>
         </div>
         <label className="field"><span>料金プラン</span><input className="input" value={plan} onChange={(e) => setPlan(e.target.value)} placeholder="例：時間制・飲み放題" /></label>
 
-        <div className="sec-label">NODE ASSESSMENT / 店の評価</div>
+        <div className="h2">お店の評価</div>
         {rateLabels.map((l, i) => <Stars key={l} label={l} value={rates[i]} onChange={(n) => setRates((r) => r.map((x, j) => (j === i ? n : x)))} />)}
 
         <label className="field"><span>メモ</span><textarea className="input" value={memo} onChange={(e) => setMemo(e.target.value)} /></label>

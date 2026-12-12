@@ -14,6 +14,7 @@ export type Visit = {
   rate_staff: number | null
   rate_value: number | null
   created_by: string | null
+  created_at?: string
 }
 export type VisitMember = { visit_id: string; user_id: string; spent: number }
 export type Extraction = 'success' | 'fail' | 'none'

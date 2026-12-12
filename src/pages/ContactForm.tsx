@@ -4,6 +4,7 @@ import { useData } from '../data'
 import { Header } from '../components/Header'
 import { Stars } from '../components/Stars'
 import { supabase } from '../supabase'
+import { useSpace } from '../space'
 import type { Contact, Extraction } from '../types'
 
 type Form = Omit<Contact, 'id' | 'visit_id' | 'age' | 'height' | 'group_order' | 'group_size'> & { age: string; height: string; group_order: string; group_size: string }
@@ -11,7 +12,8 @@ const EMPTY: Form = { name: '', age: '', height: '', features: '', area: '', job
 const SNS = ['LINE', 'Instagram', 'X', 'TikTok', 'その他']
 const num = (s: string) => (s.trim() ? Number(s) : null)
 
-export function ContactForm({ userId }: { userId: string }) {
+export function ContactForm() {
+  const { userId, base } = useSpace()
   const { id, cid } = useParams()
   const d = useData()
   const nav = useNavigate()
@@ -42,7 +44,7 @@ export function ContactForm({ userId }: { userId: string }) {
     </label>
   )
   const numIn = (k: 'age' | 'height' | 'group_order' | 'group_size', label: string) => (
-    <label className="field"><span>{label}</span><input className="input mono" inputMode="numeric" value={f[k]} onChange={(e) => set(k, e.target.value.replace(/[^0-9]/g, ''))} /></label>
+    <label className="field"><span>{label}</span><input className="input num" inputMode="numeric" value={f[k]} onChange={(e) => set(k, e.target.value.replace(/[^0-9]/g, ''))} /></label>
   )
 
   async function save(e: React.FormEvent) {
@@ -57,20 +59,20 @@ export function ContactForm({ userId }: { userId: string }) {
     setBusy(false)
     if (error) return setErr(error.message)
     await d.reload()
-    nav(`/visit/${id}`, { replace: true })
+    nav(`${base}/visit/${id}`, { replace: true })
   }
 
   async function remove() {
     if (!cid || !confirm('この相席相手の記録を削除しますか？')) return
     await supabase.from('contacts').delete().eq('id', cid)
     await d.reload()
-    nav(`/visit/${id}`, { replace: true })
+    nav(`${base}/visit/${id}`, { replace: true })
   }
 
   const ext: [Extraction, string][] = [['success', '成功'], ['fail', '失敗'], ['none', '打診せず']]
   return (
     <>
-      <Header title={cid ? 'EDIT CONTACT' : 'NEW CONTACT'} sub="相席相手" back />
+      <Header title={cid ? '相席した人を編集' : '相席した人を追加'} back />
       <form className="main" onSubmit={save}>
         {txt('name', '名前（ニックネーム可）')}
         <div className="grid2">{numIn('group_order', '何組目')}{numIn('group_size', '相手は何人組')}</div>
