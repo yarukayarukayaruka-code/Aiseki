@@ -74,3 +74,9 @@ textarea.input { min-height: 80px; resize: vertical; }
 .pin { border: 2px solid; background: rgba(7,11,18,0.92); font-family: var(--orb); font-weight: 900; display: flex; align-items: center; justify-content: center; }
 .map-wrap { position: relative; flex: 1; min-height: 300px; }
 .sheet { background: var(--panel); border-top: 2px solid var(--cyan); padding: 14px 20px 16px; display: flex; flex-direction: column; gap: 10px; }
+/* OSM標準地図を反転してダーク＆シアン寄りに */
+.leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.5) sepia(0.15) hue-rotate(150deg); }
+.leaflet-control-zoom a { background: #0D1522 !important; color: #2EE6F0 !important; border-color: #1C2A3D !important; }
+.leaflet-bar { border: 1px solid #1C2A3D !important; border-radius: 0 !important; }
+.leaflet-control-attribution { background: rgba(7,11,18,0.75) !important; color: #8A9BB3 !important; font-size: 9px; }
+.leaflet-control-attribution a { color: #8A9BB3 !important; }
