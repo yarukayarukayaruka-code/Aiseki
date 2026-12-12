@@ -57,7 +57,7 @@ function Space() {
   const all = sid === 'all'
   const prof = d.profiles.find((p) => p.id === sid)
   if (!all && !prof) return d.loading ? <div className="app" /> : <Navigate to="/" replace />
-  const info = { sid, base: `/s/${sid}`, readOnly: all, scope: all ? ('squad' as const) : ('self' as const), userId: all ? '' : sid, name: all ? '全体' : prof!.display_name }
+  const info = { sid, base: `/s/${sid}`, readOnly: all, scope: all ? ('squad' as const) : ('self' as const), userId: all ? '' : sid, name: all ? 'Assemble' : prof!.display_name }
   const showSignal = !!signal && !all && signal.sender_id !== sid && d.members.some((m) => m.visit_id === signal.visit_id && m.user_id === sid)
 
   return (

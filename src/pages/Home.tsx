@@ -21,7 +21,7 @@ export function Home() {
       <main className="main">
         <Link to="/s/all" className="card flat" style={{ textDecoration: 'none', color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 14 }}>
           <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <div style={{ fontWeight: 800, fontSize: 24 }}>全体</div>
+            <div style={{ fontFamily: 'var(--num)', fontWeight: 900, fontSize: 26, letterSpacing: -0.5 }}>Assemble</div>
             <div style={{ fontSize: 14, color: 'var(--soft)', lineHeight: 1.6 }}>
               みんなの記録の合計です。<br />
               出撃 <b className="num">{all.missions}</b>回 · 接触 <b className="num">{all.contacts}</b>人 · 連れ出し <b className="num">{all.extracted}</b>人<br />
