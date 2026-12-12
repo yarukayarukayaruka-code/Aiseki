@@ -11,7 +11,7 @@ const EMPTY: Form = { name: '', age: '', height: '', features: '', area: '', job
 const SNS = ['LINE', 'Instagram', 'X', 'TikTok', 'その他']
 const num = (s: string) => (s.trim() ? Number(s) : null)
 
-export function ContactForm() {
+export function ContactForm({ userId }: { userId: string }) {
   const { id, cid } = useParams()
   const d = useData()
   const nav = useNavigate()
@@ -53,7 +53,7 @@ export function ContactForm() {
       visit_id: id, name: clean(f.name), age: num(f.age), height: num(f.height), features: clean(f.features), area: clean(f.area), job: clean(f.job), hobby: clean(f.hobby),
       sns: f.sns, extraction: f.extraction, rating: f.rating, impression: clean(f.impression), group_order: num(f.group_order), group_size: num(f.group_size), topics: clean(f.topics), followup: f.followup
     }
-    const { error } = cid ? await supabase.from('contacts').update(row).eq('id', cid) : await supabase.from('contacts').insert(row)
+    const { error } = cid ? await supabase.from('contacts').update(row).eq('id', cid) : await supabase.from('contacts').insert({ ...row, created_by: userId })
     setBusy(false)
     if (error) return setErr(error.message)
     await d.reload()

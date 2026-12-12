@@ -65,7 +65,7 @@ export function VisitForm({ userId }: { userId: string }) {
     try {
       let sid = storeId
       if (newStore) {
-        const { data, error } = await supabase.from('stores').insert({ name: sName.trim(), area: sArea.trim() || null, lat: pos?.[0] ?? null, lng: pos?.[1] ?? null }).select('id').single()
+        const { data, error } = await supabase.from('stores').insert({ created_by: userId, name: sName.trim(), area: sArea.trim() || null, lat: pos?.[0] ?? null, lng: pos?.[1] ?? null }).select('id').single()
         if (error) throw error
         sid = data.id
       } else if (pos && selStore && selStore.lat === null) {
@@ -84,7 +84,7 @@ export function VisitForm({ userId }: { userId: string }) {
         if (error) throw error
         await supabase.from('visit_members').delete().eq('visit_id', id)
       } else {
-        const { data, error } = await supabase.from('visits').insert(row).select('id').single()
+        const { data, error } = await supabase.from('visits').insert({ ...row, created_by: userId }).select('id').single()
         if (error) throw error
         vid = data.id
       }

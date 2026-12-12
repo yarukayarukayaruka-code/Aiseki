@@ -17,13 +17,13 @@ export async function currentSubscription() {
   return reg.pushManager.getSubscription()
 }
 
-export async function enablePush() {
+export async function enablePush(userId: string) {
   const perm = await Notification.requestPermission()
   if (perm !== 'granted') throw new Error('通知が許可されませんでした。iPhoneの設定 → 通知 から許可してください。')
   const reg = await navigator.serviceWorker.ready
   const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC_KEY) }))
   const j = sub.toJSON()
-  const { error } = await supabase.from('push_subscriptions').upsert({ endpoint: j.endpoint!, p256dh: j.keys!.p256dh, auth: j.keys!.auth })
+  const { error } = await supabase.from('push_subscriptions').upsert({ user_id: userId, endpoint: j.endpoint!, p256dh: j.keys!.p256dh, auth: j.keys!.auth })
   if (error) throw error
 }
 

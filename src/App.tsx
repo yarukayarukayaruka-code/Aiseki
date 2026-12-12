@@ -5,7 +5,7 @@ import { supabase } from './supabase'
 import { DataProvider } from './data'
 import type { Signal } from './types'
 import { Login } from './pages/Login'
-import { Join } from './pages/Join'
+import { WhoAmI } from './pages/WhoAmI'
 import { Dashboard } from './pages/Dashboard'
 import { LogPage } from './pages/Log'
 import { VisitDetail } from './pages/VisitDetail'
@@ -17,9 +17,11 @@ import { Me } from './pages/Me'
 import { SignalOverlay } from './components/SignalOverlay'
 import { Nav } from './components/Nav'
 
+const ME_KEY = 'aiseki.me'
+
 export function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
-  const [member, setMember] = useState<boolean | undefined>(undefined)
+  const [me, setMe] = useState<string | null | undefined>(undefined)
   const [signal, setSignal] = useState<Signal | null>(null)
 
   useEffect(() => {
@@ -28,15 +30,20 @@ export function App() {
     return () => data.subscription.unsubscribe()
   }, [])
 
-  const checkMember = useCallback(async () => {
+  // この端末で「誰か」を覚えておく（プロフィールが消えていたら選び直し）
+  useEffect(() => {
     if (!session) return
-    const { data } = await supabase.from('profiles').select('id').eq('id', session.user.id).maybeSingle()
-    setMember(!!data)
+    const saved = localStorage.getItem(ME_KEY)
+    if (!saved) { setMe(null); return }
+    supabase.from('profiles').select('id').eq('id', saved).maybeSingle().then(({ data }) => setMe(data ? saved : null))
   }, [session])
 
-  useEffect(() => { setMember(undefined); checkMember() }, [checkMember])
+  const pick = useCallback((id: string | null) => {
+    if (id) localStorage.setItem(ME_KEY, id); else localStorage.removeItem(ME_KEY)
+    setMe(id)
+  }, [])
 
-  const userId = session?.user.id ?? ''
+  const userId = me ?? ''
   const onSignal = useCallback(async (s: Signal) => {
     if (s.sender_id === userId) return
     const { data } = await supabase.from('visit_members').select('user_id').eq('visit_id', s.visit_id).eq('user_id', userId).maybeSingle()
@@ -47,8 +54,8 @@ export function App() {
 
   if (session === undefined) return <Boot />
   if (!session) return <Login />
-  if (member === undefined) return <Boot />
-  if (!member) return <Join onJoined={checkMember} />
+  if (me === undefined) return <Boot />
+  if (!me) return <WhoAmI onPick={pick} />
 
   return (
     <DataProvider userId={userId} onSignal={onSignal}>
@@ -60,11 +67,11 @@ export function App() {
             <Route path="/visit/new" element={<VisitForm userId={userId} />} />
             <Route path="/visit/:id" element={<VisitDetail userId={userId} />} />
             <Route path="/visit/:id/edit" element={<VisitForm userId={userId} />} />
-            <Route path="/visit/:id/contact/new" element={<ContactForm />} />
-            <Route path="/visit/:id/contact/:cid" element={<ContactForm />} />
+            <Route path="/visit/:id/contact/new" element={<ContactForm userId={userId} />} />
+            <Route path="/visit/:id/contact/:cid" element={<ContactForm userId={userId} />} />
             <Route path="/map" element={<MapPage userId={userId} />} />
             <Route path="/live" element={<Live userId={userId} />} />
-            <Route path="/me" element={<Me userId={userId} />} />
+            <Route path="/me" element={<Me userId={userId} onSwitch={() => pick(null)} />} />
           </Routes>
           <Nav />
           {signal && <SignalOverlay signal={signal} onClose={() => setSignal(null)} />}

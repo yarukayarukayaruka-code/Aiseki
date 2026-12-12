@@ -32,7 +32,7 @@ export function Live({ userId }: { userId: string }) {
 
   async function send() {
     setErr('')
-    const { error } = await supabase.from('signals').insert({ visit_id: active!.id })
+    const { error } = await supabase.from('signals').insert({ visit_id: active!.id, sender_id: userId })
     if (error) return setErr(error.message)
     if ('vibrate' in navigator) navigator.vibrate(80)
     setSent(new Date().toLocaleTimeString('ja-JP'))

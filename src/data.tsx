@@ -25,7 +25,7 @@ export function DataProvider({ userId, onSignal, children }: { userId: string; o
 
   const reload = useCallback(async () => {
     const [p, s, v, m, c] = await Promise.all([
-      supabase.from('profiles').select('id,display_name'),
+      supabase.from('profiles').select('id,display_name,gender').order('created_at'),
       supabase.from('stores').select('*'),
       supabase.from('visits').select('*').order('entered_at', { ascending: false }),
       supabase.from('visit_members').select('*'),

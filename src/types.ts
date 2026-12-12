@@ -1,4 +1,5 @@
-export type Profile = { id: string; display_name: string }
+export type Gender = '男性' | '女性' | 'その他'
+export type Profile = { id: string; display_name: string; gender: Gender | null }
 export type Store = { id: string; name: string; area: string | null; lat: number | null; lng: number | null }
 export type Visit = {
   id: string
