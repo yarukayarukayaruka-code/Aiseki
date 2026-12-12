@@ -2,15 +2,18 @@ import { Link } from 'react-router-dom'
 import { useData } from '../data'
 import { Avatar } from '../components/Avatar'
 import { ICheers, IChevron, IPlus } from '../components/Icons'
-import { ago, summarize, yen } from '../stats'
+import { summarize, yen } from '../stats'
 
 export function Home() {
   const d = useData()
   const all = summarize(d.visits, d.members, d.contacts, 'squad', '')
   const lastVisit = (uid: string) => {
     const mine = new Set(d.members.filter((m) => m.user_id === uid).map((m) => m.visit_id))
-    return d.visits.find((v) => mine.has(v.id))
+    // 最新の投稿（記録を作った日時が一番新しいもの）
+    return d.visits.filter((v) => mine.has(v.id)).sort((a, b) => (b.created_at ?? b.entered_at).localeCompare(a.created_at ?? a.entered_at))[0]
   }
+  const WD = ['日', '月', '火', '水', '木', '金', '土']
+  const postDate = (iso: string) => { const t = new Date(iso); return `${t.getMonth() + 1}月${t.getDate()}日(${WD[t.getDay()]})` }
 
   return (
     <div className="app">
@@ -43,7 +46,7 @@ export function Home() {
               <Avatar id={p.id} name={p.display_name} />
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
                 <div className="name">{p.display_name}</div>
-                <div className="sub">{v ? <>来店を記録　{ago(v.created_at ?? v.entered_at)}</> : 'まだ記録なし'}</div>
+                <div className="sub">{v ? `直近の投稿：${postDate(v.created_at ?? v.entered_at)}` : 'まだ記録なし'}</div>
               </div>
               <div className="badge-lime" aria-label={`出撃${n}回`}><b>{n}</b><small>出撃</small></div>
               <span className="chev"><IChevron /></span>
